@@ -1,14 +1,24 @@
-# Use Java 17
-FROM eclipse-temurin:17-jdk
+# Stage 1: Build the Spring Boot application using Maven
+FROM maven:3.9-eclipse-temurin-17 AS builder
 
-# Set working directory
+WORKDIR /build
+
+# Copy the Spring Boot project
+COPY app/ .
+
+# Build the application
+RUN mvn clean package -DskipTests
+
+# Stage 2: Run the application using a lightweight JRE
+FROM eclipse-temurin:17-jre
+
 WORKDIR /app
 
-# Copy project files
-COPY . .
+# Copy the generated JAR from the builder stage
+COPY --from=builder /build/target/*.jar app.jar
 
-# Expose application port
+# Expose Spring Boot port
 EXPOSE 8080
 
-# Run Spring Boot application
-CMD ["java", "-jar", "target/doctor-patient-management-0.0.1-SNAPSHOT.jar"]
+# Start the application
+ENTRYPOINT ["java", "-jar", "app.jar"]
